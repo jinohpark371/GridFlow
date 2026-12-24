@@ -7,6 +7,7 @@
 - Next.js(App Router, TypeScript), `output: "export"` 정적 내보내기 → `out/`을 Netlify가 배포
 - 주소는 `/` 하나. `components/GridFlowApp.tsx`가 `lib/state.ts` 리듀서로 단계(home → theme → pick → analyzing → result)를 전환한다
 - `lib/`: 로직(순수 함수·API·리듀서). `components/`: 그리기 전용 — 서버 호출·상태 변경 로직을 넣지 않는다
+- GA4: `app/layout.tsx`의 `<GoogleAnalytics />`가 방문을, `lib/analytics.ts`의 `eventFor`(순수 함수)가 액션별 이벤트를 정한다. 전송은 `GridFlowApp.tsx`의 `send`에서만 하고, 휴대폰 뒤로가기는 `dispatch`를 그대로 써서 기록하지 않는다. e2e는 구글 분석 서버 요청을 막고 `window.dataLayer`로 확인한다
 - 스타일: 컴포넌트별 `*.module.css` + `app/globals.css`의 CSS 변수. Tailwind·CSS-in-JS 쓰지 않음
 - `Frontend/AGENTS.md`는 Next.js가 자동 생성·유지하는 파일(번들 문서를 먼저 읽으라는 안내)이라 지우지 않는다 — 지워도 `next dev`가 다시 만든다
 

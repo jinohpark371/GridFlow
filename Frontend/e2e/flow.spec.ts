@@ -10,6 +10,27 @@ const okResponse = {
   groups: [{ order: ["1.jpg", "0.jpg"], adjacency_costs: [["1.jpg", "0.jpg", 0.1]] }],
 };
 
+// 테스트가 실제 GA4 통계에 기록되지 않게 구글 분석 서버로 가는 요청을 막는다 (dataLayer에는 그대로 쌓임)
+test.beforeEach(async ({ page }) => {
+  await page.route(/googletagmanager\.com|google-analytics\.com/, (route) => route.abort());
+});
+
+declare global {
+  interface Window {
+    dataLayer?: IArguments[];
+  }
+}
+
+/** gtag("event", 이름, params)로 쌓인 항목만 [이름, params]로 꺼낸다 */
+async function gaEvents(page: Page): Promise<[string, Record<string, unknown>][]> {
+  return page.evaluate(() =>
+    (window.dataLayer ?? [])
+      .map((entry) => Array.from(entry))
+      .filter((args) => args[0] === "event")
+      .map((args) => [args[1], args[2]] as [string, Record<string, unknown>]),
+  );
+}
+
 async function dismissIntro(page: Page) {
   await page.getByRole("button", { name: "다음" }).click();
   await page.getByRole("button", { name: "다음" }).click();
@@ -53,6 +74,34 @@ test("게시물 하나를 만들어 그리드에 쌓고 지운다", async ({ pag
   await page.getByRole("button", { name: "삭제", exact: true }).click();
   await page.getByRole("button", { name: "삭제할게요" }).click();
   await expect(page.getByText("아직 게시물이 없어요")).toBeVisible();
+});
+
+test("단계마다 GA4 이벤트를 남기고 뒤로가기는 기록하지 않는다", async ({ page }) => {
+  await page.route("**/arrange", (route) => route.fulfill({ json: okResponse }));
+  await page.goto("/");
+  await dismissIntro(page);
+  await pickThreePhotos(page);
+  await page.getByRole("button", { name: "분석하기" }).click();
+  await expect(page.getByRole("list", { name: "추천 캐러셀 순서" })).toBeVisible();
+
+  await page.goBack(); // 휴대폰 뒤로가기: 결과 → 사진 고르기 (result_repick으로 세면 안 됨)
+  await expect(page.getByText("3 / 20")).toBeVisible();
+  await page.getByRole("button", { name: "분석하기" }).click();
+  await page.getByRole("button", { name: "그리드에 추가" }).click();
+  await expect(page.getByRole("button", { name: /게시물 열기/ })).toHaveCount(1);
+
+  const events = await gaEvents(page);
+  expect(events.map(([name]) => name)).toEqual([
+    "start_post",
+    "select_theme",
+    "analyze_start",
+    "analyze_success",
+    "analyze_start",
+    "analyze_success",
+    "add_to_grid",
+  ]);
+  expect(events.at(-1)?.[1]).toEqual({ theme: "golden", photo_count: 2 });
+  expect(JSON.stringify(events)).not.toMatch(/\.jpg/); // 파일 이름은 보내지 않음
 });
 
 test("소개 모달은 처음 방문 때만 뜨고 ?로 다시 볼 수 있다", async ({ page }) => {
