@@ -105,6 +105,8 @@ export function GridFlowApp() {
         state.draft.map((p) => ({ id: p.id, blob: p.blob })),
         { signal: controller.signal },
       );
+      // 응답 본문을 받는 중에 뒤로가기로 취소됐으면 결과를 쓰지도 기록하지도 않음
+      if (controller.signal.aborted) return;
       send({ type: "ANALYZE_SUCCESS", result });
     } catch (error) {
       if (controller.signal.aborted) return; // 뒤로가기로 취소한 요청

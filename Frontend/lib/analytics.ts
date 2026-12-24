@@ -38,7 +38,7 @@ export function eventFor(state: AppState, action: Action): AnalyticsEvent | null
     case "ANALYZE_FAILURE":
       return { name: "analyze_failure", params: { ...themeParam(state), error_kind: action.error.kind } };
     case "ADD_POST": {
-      if (state.step !== "result") return null;
+      if (state.step !== "result" || !state.themeId) return null;
       const { ordered } = selectResultView(state);
       if (ordered.length === 0) return null;
       return { name: "add_to_grid", params: { ...themeParam(state), photo_count: ordered.length } };

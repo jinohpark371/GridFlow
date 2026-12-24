@@ -77,6 +77,10 @@ describe("eventFor", () => {
     expect(eventFor(allRemoved, { type: "ADD_POST" })).toBeNull();
   });
 
+  it("테마가 없으면 그리드에 추가 기록 안 함 (reducer와 같은 기준)", () => {
+    expect(eventFor({ ...stateAtResult(), themeId: null }, { type: "ADD_POST" })).toBeNull();
+  });
+
   it("결과 화면 → 사진 고르기", () => {
     expect(eventFor(stateAtResult(), { type: "NAVIGATE", step: "pick" })).toEqual({ name: "result_repick", params: { theme: "golden" } });
   });
